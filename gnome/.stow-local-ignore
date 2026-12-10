@@ -1,0 +1,2 @@
+# installed to /etc/keyd, not stowed
+^/keyd\.conf$

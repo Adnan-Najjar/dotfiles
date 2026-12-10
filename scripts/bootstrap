@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -eu
+command -v yay >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm yay
+command -v stow >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm stow
+command -v envsubst >/dev/null 2>&1 || sudo pacman -S --needed --noconfirm gettext

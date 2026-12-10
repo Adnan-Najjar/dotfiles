@@ -1,0 +1,3 @@
+[user]
+	name = ${EMAIL_NAME}
+	email = ${EMAIL_USER}@${EMAIL_DOMAIN}

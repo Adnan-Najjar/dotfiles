@@ -1,0 +1,11 @@
+[database]
+path=${HOME}/.local/share/mail/
+[user]
+name=${EMAIL_NAME}
+primary_email=${EMAIL_ADDRESS}
+[new]
+tags=unread;inbox;
+ignore=
+[search]
+[maildir]
+synchronize_flags=true

@@ -1,0 +1,85 @@
+# vim: filetype=dosini
+
+# Tokyo Night Theme for Aerc
+# A clean dark theme that celebrates the lights of Downtown Tokyo at night
+# Save as ~/.config/aerc/stylesets/tokyonight
+
+# Base styling
+default.fg=#7dcfff
+default.bg=#1a1b26
+
+success.fg=#9ece6a
+error.fg=#f7768e
+warning.fg=#e0af68
+
+title.bg=#3b4261
+title.fg=#bb9af7
+
+header.fg=#bb9af7
+
+spinner.fg=#565f89
+
+part_filename.fg=#e0af68
+part_mimetype.fg=#bb9af7
+
+# Global selection
+*.selected.fg=#1a1b26
+*.selected.bg=#7aa2f7
+*.selected.bold=true
+
+# Message list
+msglist_default.fg=#7dcfff
+msglist_default.bg=#212434
+msglist_unread.fg=#c0caf5
+msglist_unread.bold=true
+msglist_read.fg=#737aa2
+msglist_flagged.fg=#e0af68
+msglist_flagged.bold=true
+msglist_deleted.bg=#f7768e
+msglist_deleted.fg=#1a1b26
+msglist_deleted.bold=true
+msglist_marked.fg=#1a1b26
+msglist_marked.bg=#9ece6a
+msglist_marked.bold=true
+
+# Status bar
+statusline_*.bold=true
+statusline_*.fg=#1a1b26
+statusline_default.fg=#7dcfff
+statusline_default.bg=#1a1b26
+statusline_error.bg=#f7768e
+statusline_success.bg=#9ece6a
+
+# Completion
+completion_default.fg=#7dcfff
+completion_default.bg=#212434
+completion_gutter.bg=#3b4261
+completion_description.bg=#3b4261
+
+# Scrollbars
+*_pill.fg=#1a1b26
+*_pill.bg=#565f89
+
+# Border
+border.fg=#1a1b26
+border.bg=#1a1b26
+
+# Tab
+tab.bg=#1a1b26
+tab.selected.fg=#7aa2f7
+tab.selected.bg=#1a1b26
+tab.selected.bold=true
+
+[viewer]
+url.fg=#bb9af7
+url.underline=true
+header.bold=true
+signature.dim=true
+diff_meta.bold=true
+diff_chunk.fg=#bb9af7
+diff_chunk_func.fg=#bb9af7
+diff_chunk_func.bold=true
+diff_add.fg=#545c7e
+diff_del.fg=#f7768e
+quote_*.fg=#a9b1d6
+quote_1.fg=#16161e

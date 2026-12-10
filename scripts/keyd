@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -eu
+dotfiles_dir=$1
+if cmp -s "$dotfiles_dir/gnome/keyd.conf" /etc/keyd/default.conf 2>/dev/null; then
+    echo "==> keyd config up to date"
+else
+    sudo mkdir -p /etc/keyd
+    sudo cp "$dotfiles_dir/gnome/keyd.conf" /etc/keyd/default.conf
+    sudo systemctl restart keyd 2>/dev/null || true
+fi

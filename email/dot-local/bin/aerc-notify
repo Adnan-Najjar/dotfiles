@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# check-mail-cmd for aerc: sync, then notify-send for unread INBOX mail
+# received within the check interval. Message-ids already notified are
+# tracked in a cache file so each mail is only notified once, even if
+# left unread.
+# check-mail = 5m, window 1h: seen-file prevents dups, so wide window
+# catches mail missed during sleep/timeouts and notifies it once on the
+# next successful run.
+#
+# Handlers run in the background so this script exits fast and never
+# trips check-mail-timeout.
+
+# Guard against concurrent runs: aerc starts one copy per instance every
+# 5 minutes, and concurrent mbsync runs abort on each other's locks.
+lock_file=${XDG_CACHE_HOME:-$HOME/.cache}/aerc/notify.lock
+exec 9>"$lock_file"
+flock -n 9 || exit 0
+
+seen_file=${XDG_CACHE_HOME:-$HOME/.cache}/aerc/notify-seen
+stamp_file=${XDG_CACHE_HOME:-$HOME/.cache}/aerc/notify-prune-stamp
+mkdir -p "${seen_file%/*}"
+touch "$seen_file"
+
+# Prune the seen-file once a day: ids older than the 1h notify window
+# can never match again, so the file only needs recent entries.
+if [ -z "$(find "$stamp_file" -mtime -1 2>/dev/null)" ]; then
+    tail -n 500 "$seen_file" > "${seen_file}.tmp" && mv "${seen_file}.tmp" "$seen_file"
+    touch "$stamp_file"
+fi
+
+notify_one() {
+    notify-send -t 4000 -w -a aerc -n aerc -u normal \
+        "New mail from $1" "$2" 2>/dev/null
+}
+
+mbsync -q gmail-channel
+# Feed list lives outside the repo, like notmuch's filters.txt.
+# Feeds first so [DEFAULT] from the rendered config wins.
+r2e -c "${RSS2EMAIL_FEEDS:-$HOME/Documents/feeds.cfg}" \
+    -c "${XDG_CONFIG_HOME:-$HOME/.config}/rss2email.cfg" run
+notmuch new
+
+notmuch search --output=messages --format=text \
+    'folder:INBOX and tag:unread and not tag:muted and date:1hour..' |
+while read -r id; do
+    # skip if already notified once
+    grep -qxF "$id" "$seen_file" && continue
+    printf '%s\n' "$id" >> "$seen_file"
+    json=$(notmuch show --format=json "$id")
+    from=$(printf '%s' "$json" | jq -r '.[0][0][0].headers.From // empty')
+    subj=$(printf '%s' "$json" | jq -r '.[0][0][0].headers.Subject // empty')
+    notify_one "$from" "$subj" </dev/null >/dev/null 2>&1 &
+done

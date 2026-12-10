@@ -1,0 +1,27 @@
+{
+  "lastChangelogVersion": "1.6.0",
+  "packages": [
+    "git:git@github.com:KalvadTech/pi-laroute",
+    "npm:pi-opencode-cli-bridge",
+    "npm:@adeildo/pi-look"
+  ],
+  "defaultModel": "deepseek/deepseek-v4.1-flash-1017",
+  "enableInstallTelemetry": false,
+  "hideThinkingBlock": false,
+  "treeFilterMode": "user-only",
+  "terminal": {
+    "showTerminalProgress": true,
+    "clearOnShrink": true
+  },
+  "theme": "system",
+  "tuiMode": "fullscreen",
+  "defaultProjectTrust": "always",
+  "defaultTools": [
+    "+codemode"
+  ],
+  "quietStartup": "header",
+  "collapseChangelog": false,
+  "compaction": {
+    "enabled": false
+  }
+}

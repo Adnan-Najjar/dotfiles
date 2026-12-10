@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -eu
+dotfiles_dir=$1
+pkg=$2
+configs=$3
+
+if [ "$pkg" = all ]; then
+    pkgs=$configs
+else
+    case " $configs " in
+        *" $pkg "*) pkgs=$pkg ;;
+        *) echo "unknown package: $pkg" >&2; exit 1 ;;
+    esac
+fi
+
+case " $pkgs " in
+    *" email "*) "$dotfiles_dir/scripts/render-email" "$dotfiles_dir" ;;
+esac
+case " $pkgs " in
+    *" shell "*) "$dotfiles_dir/scripts/render-git" "$dotfiles_dir" ;;
+esac
+
+stow --restow --adopt --dotfiles --dir="$dotfiles_dir" --target="$HOME" $pkgs
+
+case " $pkgs " in
+    *" browser "*) "$dotfiles_dir/scripts/link-browser" "$dotfiles_dir" ;;
+esac

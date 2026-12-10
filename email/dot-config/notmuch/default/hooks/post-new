@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Tag rules live in a notmuch batch file, one rule per line.
+filters=${NOTMUCH_FILTERS:-$HOME/Documents/filters.txt}
+[ -r "$filters" ] || exit 0
+notmuch tag --batch --input="$filters"

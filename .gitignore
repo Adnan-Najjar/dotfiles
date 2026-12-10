@@ -1,0 +1,7 @@
+AGENTS.md
+.*env*
+!.env.example
+*.log
+TODO.md
+.pi/
+*mise.toml

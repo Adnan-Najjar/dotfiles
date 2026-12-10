@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+set -eu
+cd "$HOME/Documents"
+
+git fetch origin main || true
+
+git diff --name-only --diff-filter=D HEAD origin/main 2>/dev/null | while read -r file; do
+    if [ -f "$file" ]; then
+	rm "$file"
+	git rm "$file"
+    fi
+done
+
+git add .
+if ! git diff --quiet --cached; then
+    git commit -m "Autosave: $(date)"
+fi
+
+git merge origin/main -X ours --no-edit || true
+
+git push origin main || true

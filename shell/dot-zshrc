@@ -1,0 +1,118 @@
+# vim: ft=zsh
+# Completion cache path setup
+typeset -g compfile="${HOME}/.cache/.zcompdump"
+
+# Drop stale/unwritable compdump so compinit rebuilds it
+if [[ -e "$compfile" && ! -w "$compfile" ]]; then
+    rm -f "$compfile"
+fi
+
+# Environment
+export EDITOR="nvim"
+export MANPATH="/usr/share/man:/usr/local/share/man:$MANPATH"
+export MANPAGER="nvim +Man!"
+export MANWIDTH=999
+export _ZO_EXCLUDE_DIRS="/tmp:/proc:/sys:/dev"
+export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"
+
+# PATH
+export PATH="$HOME/.local/bin:$HOME/go/bin:$PATH"
+
+# Zsh options
+setopt AUTO_CD
+setopt APPEND_HISTORY
+setopt EXTENDED_HISTORY
+setopt SHARE_HISTORY
+setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_ALL_DUPS
+setopt HIST_EXPIRE_DUPS_FIRST
+setopt HIST_FIND_NO_DUPS
+setopt HIST_REDUCE_BLANKS
+setopt NO_BEEP
+setopt INC_APPEND_HISTORY
+
+HISTSIZE=10000
+SAVEHIST=10000
+HISTFILE="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/history"
+mkdir -p "${HISTFILE:h}"
+
+# Completion
+autoload -Uz compinit
+compinit -d "$compfile"
+
+# Autosuggestions
+if [[ -f "${ZSH_AUTOSUGGESTIONS:-/usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh}" ]]; then
+  source "${ZSH_AUTOSUGGESTIONS:-/usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh}"
+fi
+
+# Syntax highlighting
+if [[ -f "${ZSH_SYNTAX_HIGHLIGHTING:-/usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh}" ]]; then
+  source "${ZSH_SYNTAX_HIGHLIGHTING:-/usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh}"
+fi
+
+
+# Aliases
+alias cat="bat"
+alias ip="ip -c"
+alias mkdir="mkdir -p"
+alias ls="eza --icons=auto"
+alias la="eza -a --icons=auto"
+alias ll="eza -l --icons=auto --total-size"
+alias lt="eza --icons=auto --tree -I .git -I node_modules --group-directories-first"
+alias urls="grep -oP -N --color=never 'http[s]?://\\S+'"
+alias vi="nvim"
+alias vim="nvim"
+rm() {
+    trash -v -- "$@"
+}
+
+# SILENCE!
+alias -g N='2>/dev/null'
+# Run silently in the bg
+alias -g B='&>/dev/null &'
+
+# Override -h and --help with bat
+alias -g -- -h='-h 2>&1 | bat --language=help --style=plain'
+alias -g -- --help='--help 2>&1 | bat --language=help --style=plain'
+
+# Configure key keybindings
+bindkey ' ' magic-space                           # do history expansion on space
+bindkey -e                                        # emacs key bindings
+
+# Ctrl+W keeps '/' as part of a word; Alt+W deletes one path segment.
+backward-kill-path-segment() {
+    local WORDCHARS=${WORDCHARS//\//}
+    zle .backward-kill-word
+}
+zle -N backward-kill-path-segment
+bindkey '^[w' backward-kill-path-segment
+
+bindkey '^[[1;5C' forward-word                    # ctrl + ->
+bindkey '^[[1;5D' backward-word                   # ctrl + <-
+bindkey -r "^L"
+
+bindkey -s '^Xgc' 'git commit -m ""\C-b'
+bindkey -s '^Xgs' 'git status\n'
+bindkey -s '^Xgl' 'git pl -n 10\n'
+
+# Open command in editor
+autoload -U edit-command-line
+zle -N edit-command-line
+bindkey '^Xe' edit-command-line
+
+# :help terminal-osc133
+precmd() {
+    print -Pn "\e]133;A\e\\" # shell integration
+}
+
+chpwd() {
+    eza --icons=auto
+}
+
+eval "$(starship init zsh)"
+eval "$(zoxide init zsh --cmd cd)"
+source <(carapace _carapace zsh)
+source <(fzf --zsh)
+eval "$(mise activate zsh)"
+
+fastfetch -c examples/9.jsonc

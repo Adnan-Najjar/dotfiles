@@ -1,0 +1,6 @@
+[Service]
+ExecStart=%h/.local/bin/autosave
+Type=oneshot
+
+[Unit]
+Description=Autosave notes to git

@@ -1,0 +1,29 @@
+# Gmail IMAP Server Settings
+IMAPAccount gmail
+Host imap.gmail.com
+User ${EMAIL_ADDRESS}
+PassCmd "${EMAIL_PASS_CMD}"
+TLSType IMAPS
+AuthMechs PLAIN LOGIN
+
+# Remote Repository (The server side)
+IMAPStore gmail-remote
+Account gmail
+
+# Local Repository (Where files are saved on your computer)
+MaildirStore gmail-local
+Subfolders Verbatim
+# The dot flattens nested directories nicely for aerc
+Flatten .
+Path ~/.local/share/mail/
+Inbox ~/.local/share/mail/INBOX
+
+# Channel Configuration: Syncing Remote <-> Local
+Channel gmail-channel
+Far :gmail-remote:
+Near :gmail-local:
+# Sync everything: All Mail, Trash, etc.
+Patterns * !News
+Create Both
+Expunge Both
+SyncState *

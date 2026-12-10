@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -eu
+dotfiles_dir=$1
+env_file="$dotfiles_dir/.env"
+[ -r "$env_file" ] || { echo "render-git: missing $env_file (copy .env.example to .env)" >&2; exit 1; }
+set -a
+# shellcheck disable=SC1090
+. "$env_file"
+set +a
+: "${EMAIL_NAME:?render-git: set EMAIL_NAME in .env}"
+: "${EMAIL_USER:?render-git: set EMAIL_USER in .env}"
+: "${EMAIL_DOMAIN:?render-git: set EMAIL_DOMAIN in .env}"
+
+templates="$dotfiles_dir/shell/templates"
+dest="$dotfiles_dir/shell/dot-config/git"
+vars='$EMAIL_NAME $EMAIL_USER $EMAIL_DOMAIN'
+umask 077
+mkdir -p "$dest"
+envsubst "$vars" < "$templates/git-identity" > "$dest/identity"

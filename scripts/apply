@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -eu
+dotfiles_dir=$1
+pkg=$2
+shift 2
+
+# remaining args are deps (if any)
+if [ "$#" -gt 0 ]; then
+    missing=$(pacman -T -- "$@" 2>/dev/null || true)
+    if [ -n "$missing" ]; then
+        echo "==> [$pkg] missing deps: $(echo $missing)"
+        yay -Syu -q --noconfirm
+        yay -S --needed -q --noconfirm -- "$@"
+    fi
+fi
+stow --restow --dotfiles --dir="$dotfiles_dir" --target="$HOME" "$pkg"

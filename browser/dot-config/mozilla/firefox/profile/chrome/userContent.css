@@ -1,0 +1,31 @@
+@-moz-document domain("web.whatsapp.com") {
+
+    /* Smooth transitions */
+    * {
+	transition: filter 120ms ease, opacity 120ms ease !important;
+    }
+
+    /* Blur ENTIRE contact rows (chat list) */
+    [role="listitem"],
+    [data-testid="cell-frame-container"] {
+	filter: blur(8px) !important;
+    }
+
+    /* Blur entire chat panel */
+    [data-testid="conversation-panel"],
+    main,
+    aside {
+	filter: blur(8px) !important;
+    }
+
+    /* Hover reveal FULL contact row */
+    [role="listitem"]:hover,
+    [data-testid="cell-frame-container"]:hover {
+	filter: blur(0) !important;
+    }
+
+    /* Hover reveal full chat panel */
+    [data-testid="conversation-panel"]:hover {
+	filter: blur(0) !important;
+    }
+}

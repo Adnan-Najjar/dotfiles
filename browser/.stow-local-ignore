@@ -1,0 +1,2 @@
+# managed source linked into active Firefox profile by `just link-browser`
+firefox/profile

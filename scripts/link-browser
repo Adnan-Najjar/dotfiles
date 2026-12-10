@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -eu
+dotfiles_dir=$1
+ff="${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox"
+src="$dotfiles_dir/browser/dot-config/mozilla/firefox/profile"
+[ -d "$src" ] || { echo "browser: missing source: $src" >&2; exit 1; }
+
+profile=$(tr -d '\r' < "$ff/installs.ini" 2>/dev/null | sed -n 's/^Default=//p' | head -n1)
+if [ -z "$profile" ]; then
+    profile=$(awk -F= '
+        /^\[Profile/ { p=0 }
+        $1=="Default" && $2=="1" { p=1 }
+        $1=="Path" && p { sub(/\r$/, "", $2); print $2; exit }
+    ' "$ff/profiles.ini" 2>/dev/null)
+fi
+[ -n "$profile" ] || { echo "browser: no Firefox profile found in $ff (start Firefox once to create/select a profile)" >&2; exit 1; }
+
+case "$profile" in
+    /*) dest=$profile ;;
+    *) dest=$ff/$profile ;;
+esac
+[ -d "$dest" ] || { echo "browser: profile directory missing: $dest" >&2; exit 1; }
+
+[ -d "$dest/chrome" ] || { rm -rf "$dest/chrome"; mkdir -p "$dest/chrome"; }
+ln -sfn "$src/user.js" "$dest/user.js"
+ln -sfn "$src/chrome/userContent.css" "$dest/chrome/userContent.css"
+echo "==> linked browser config into $dest"

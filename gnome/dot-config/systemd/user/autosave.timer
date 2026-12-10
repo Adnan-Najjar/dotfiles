@@ -1,0 +1,10 @@
+[Install]
+WantedBy=timers.target
+
+[Timer]
+OnBootSec=2m
+OnCalendar=hourly
+Unit=autosave.service
+
+[Unit]
+Description=Autosave notes timer

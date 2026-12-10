@@ -1,0 +1,2 @@
+# Default external browser: use the system (xdg) default.
+extbrowser	xdg-open %s

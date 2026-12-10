@@ -1,0 +1,4 @@
+# Display name = notmuch query
+Inbox = tag:inbox and not tag:alerts not tag:news
+Alerts = tag:alerts
+News = tag:news

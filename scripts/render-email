@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -eu
+dotfiles_dir=$1
+env_file="$dotfiles_dir/.env"
+[ -r "$env_file" ] || { echo "render-email: missing $env_file (copy .env.example to .env)" >&2; exit 1; }
+set -a
+# shellcheck disable=SC1090
+. "$env_file"
+set +a
+: "${EMAIL_NAME:?render-email: set EMAIL_NAME in .env}"
+: "${EMAIL_DOMAIN:?render-email: set EMAIL_DOMAIN in .env}"
+: "${EMAIL_USER:?render-email: set EMAIL_USER in .env}"
+: "${EMAIL_PASS_CMD:?render-email: set EMAIL_PASS_CMD in .env}"
+EMAIL_ADDRESS=$EMAIL_USER@$EMAIL_DOMAIN
+export EMAIL_ADDRESS
+
+templates="$dotfiles_dir/email/templates"
+dest="$dotfiles_dir/email/dot-config"
+vars='$EMAIL_NAME $EMAIL_DOMAIN $EMAIL_USER $EMAIL_ADDRESS $EMAIL_PASS_CMD $HOME'
+umask 077
+mkdir -p "$dest/aerc" "$dest/notmuch/default"
+envsubst "$vars" < "$templates/aerc-accounts.conf" > "$dest/aerc/accounts.conf"
+envsubst "$vars" < "$templates/isyncrc" > "$dest/isyncrc"
+envsubst "$vars" < "$templates/notmuch-config" > "$dest/notmuch/default/config"
+envsubst "$vars" < "$templates/rss2email.cfg" > "$dest/rss2email.cfg"

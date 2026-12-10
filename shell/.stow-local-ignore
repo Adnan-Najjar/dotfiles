@@ -1,0 +1,3 @@
+# rendered sources, not stowed config
+^/templates$
+^/\.gitignore$

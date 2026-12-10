@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+
+PI="$HOME/.pi/agent"
+
+mkdir -p "$PI/sessions"
+
+workspace="/$(basename "$PWD")"
+
+# Bind pi config and Resolve symlinks
+pi_config_binds=()
+for f in "$PI"/*; do
+    src="$(realpath -e "$f")"
+    pi_config_binds+=(--bind "$src" "/home/pi/.pi/agent/$(basename "$f")")
+done
+
+# Execute the sandbox.
+exec bwrap \
+    --clearenv \
+    --setenv HOME /home/pi \
+    --setenv USER pi \
+    --setenv LOGNAME pi \
+    --dir /home \
+    --dir /home/pi \
+    --setenv PATH "/usr/local/bin:/usr/bin:/bin" \
+    --setenv TERM "${TERM:-xterm-256color}" \
+    --setenv LANG "${LANG:-C.UTF-8}" \
+    --setenv EDITOR "${EDITOR:-}" \
+    --unshare-uts \
+    --hostname pi-land \
+    --ro-bind /usr /usr \
+    --symlink usr/lib /lib \
+    --symlink usr/lib64 /lib64 \
+    --symlink usr/bin /bin \
+    --symlink usr/sbin /sbin \
+    --ro-bind /etc /etc \
+    --ro-bind /opt/pi-coding-agent /opt/pi-coding-agent \
+    --ro-bind /var/lib/incus/unix.socket /var/lib/incus/unix.socket \
+    --proc /proc \
+    --dev /dev \
+    --tmpfs /tmp \
+    --dir /home/pi/.pi \
+    --dir /home/pi/.pi/agent \
+    "${pi_config_binds[@]}" \
+    --dir "$workspace" \
+    --bind "$(pwd)" "$workspace" \
+    --unshare-pid \
+    --die-with-parent \
+    --chdir "$workspace" \
+    --setenv PI_SKIP_VERSION_CHECK 1 \
+    /usr/bin/pi -c "$@"
