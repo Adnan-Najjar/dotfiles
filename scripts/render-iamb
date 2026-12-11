@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -eu
+dotfiles_dir=$1
+env_file="$dotfiles_dir/.env"
+[ -r "$env_file" ] || { echo "render-iamb: missing $env_file (copy .env.example to .env)" >&2; exit 1; }
+set -a
+# shellcheck disable=SC1090
+. "$env_file"
+set +a
+: "${MATRIX_USER:?render-iamb: set MATRIX_USER in .env}"
+: "${MATRIX_HOMESERVER:?render-iamb: set MATRIX_HOMESERVER in .env}"
+: "${MATRIX_DEFAULT_ROOM:?render-iamb: set MATRIX_DEFAULT_ROOM in .env}"
+MATRIX_USER_ID="@${MATRIX_USER}:${MATRIX_HOMESERVER}"
+: "${MATRIX_URL:=https://${MATRIX_HOMESERVER}}"
+export MATRIX_USER_ID MATRIX_URL
+
+templates="$dotfiles_dir/matrix/templates"
+dest="$dotfiles_dir/matrix/dot-config/iamb"
+vars='$MATRIX_USER_ID $MATRIX_HOMESERVER $MATRIX_URL $MATRIX_DEFAULT_ROOM'
+umask 077
+mkdir -p "$dest"
+envsubst "$vars" < "$templates/iamb-config.toml" > "$dest/config.toml"

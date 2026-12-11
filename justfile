@@ -1,11 +1,11 @@
 # Dotfiles installer. Run `just --list` to see all recipes.
 # Apply one package (deps + stow): just editor
 
-configs := "browser editor email gnome shell terminal"
+configs := "browser editor email gnome matrix shell terminal"
 scripts := justfile_directory() + "/scripts"
 
 # apply all configs
-all: browser editor email gnome shell terminal
+all: browser editor email gnome matrix shell terminal
     @echo "==> all configs applied"
 
 # apply browser: firefox, xdg-utils
@@ -23,6 +23,9 @@ gnome: bootstrap (apply "gnome" "dconf qalculate-gtk keyd gnome-shell-extensions
 
 # apply shell: zsh, git, CLI tools
 shell: bootstrap render-git (apply "shell" "git openssh gnupg zsh zsh-autosuggestions zsh-syntax-highlighting eza bat fzf zoxide starship fastfetch trash-cli carapace-bin github-cli mise")
+
+# apply matrix: iamb
+matrix: bootstrap render-iamb (apply "matrix" "iamb")
 
 # apply terminal: rex
 terminal: bootstrap (apply "terminal" "xurls") # "rex")
@@ -51,6 +54,11 @@ render-email:
 [private]
 render-git:
     {{ scripts }}/render-git {{ justfile_directory() }}
+
+# render iamb config into the matrix package from templates using .env
+[private]
+render-iamb:
+    {{ scripts }}/render-iamb {{ justfile_directory() }}
 
 # install keyd config to /etc if changed
 keyd:

@@ -19,6 +19,9 @@ esac
 case " $pkgs " in
     *" shell "*) "$dotfiles_dir/scripts/render-git" "$dotfiles_dir" ;;
 esac
+case " $pkgs " in
+    *" matrix "*) "$dotfiles_dir/scripts/render-iamb" "$dotfiles_dir" ;;
+esac
 
 stow --restow --adopt --dotfiles --dir="$dotfiles_dir" --target="$HOME" $pkgs
 

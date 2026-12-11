@@ -1,0 +1,69 @@
+[profiles.default]
+user_id = "${MATRIX_USER_ID}"
+url = "${MATRIX_URL}"
+
+[settings]
+username_display = "localpart"
+user_gutter_width = 12
+time_format = " [%H:%M]"
+date_format = "%d-%m-%Y"
+auto_focus_message_bar = true
+normal_after_send = false
+typing_notice_display = true
+state_event_display = true
+read_receipt_display = true
+reaction_display = true
+room_labels = ["unread", "muted", "membership"]
+
+message_formatted_display = true
+message_user_color = true
+message_shortcode_display = true
+
+default_register = "+"
+default_markup = "markdown"
+default_split = "vertical"
+
+[settings.notifications]
+enabled = true
+via = "desktop|bell"
+
+# Room ordering
+[settings.sort]
+rooms = ["favorite", "unread", "mentions", "recent", "name"]
+chats = ["favorite", "unread", "mentions", "recent", "name"]
+dms = ["recent", "name"]
+
+[settings.image_preview]
+enabled = true
+size = { width = 66, height = 10 }
+protocol.type = "kitty"
+
+[settings.mouse]
+enabled = true
+
+[settings.users]
+"@conduit:${MATRIX_HOMESERVER}" = { name = "Conduit", color = "green" }
+
+[layout]
+style = "config"
+
+[[layout.tabs]]
+window = "iamb://unreads"
+
+[[layout.tabs]]
+window = "${MATRIX_DEFAULT_ROOM}"
+
+[macros.normal]
+"<C-c>" = ":cancel\ny"
+
+"gr" = ":rooms\n"
+"gd" = ":dms\n"
+"gs" = ":spaces\n"
+
+"r" = ":reply\n"
+"e" = ":edit\n"
+
+[macros.insert]
+"<C-c>" = "<Esc>:cancel\ny"
+"<C-a>" = "<Esc>I"
+"<C-e>" = "<Esc>A"
