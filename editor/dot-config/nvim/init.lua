@@ -264,6 +264,13 @@ vim.keymap.set("n", "<leader>=", function()
 	vim.fn.winrestview(view)
 	vim.notify("Formatted", vim.log.levels.INFO)
 end, { desc = "Format any file without LSP" })
+-- Create parent directories for the current file
+vim.api.nvim_create_user_command("Mkdir", function()
+  local dir = vim.fn.expand("%:p:h")
+  if dir ~= "" then
+    vim.fn.mkdir(dir, "p")
+  end
+end, { desc = "Create parent directories for current file" })
 -- }}}
 
 -- Auto commands {{{
@@ -585,7 +592,7 @@ require("minuet").setup({
 			name = "LaRoute",
 			api_key = get_api_key,
 			end_point = "https://laroute.kalvad.cloud/api/v1/chat/completions",
-			model = "deepseek/deepseek-v4.1-flash-1017",
+			model = "deepseek/deepseek-v4.1-flash-1214",
 			stream = false,
 			optional = {
 				max_tokens = 256,

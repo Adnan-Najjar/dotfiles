@@ -3,7 +3,6 @@
 local HOME = os.getenv("HOME") or ""
 local SHELL = "com.superlogical.terminal.shell"
 local TERMINAL = "com.superlogical.terminal"
-local DEFAULT_SHELL = "/bin/zsh"
 
 local function check(result, err)
 	if result == nil then
@@ -14,7 +13,6 @@ end
 
 local function shell(options)
 	options = options or {}
-	options.shell = options.shell or DEFAULT_SHELL
 	return rex.layout.block({
 		flavor = SHELL,
 		options = options,
@@ -25,12 +23,14 @@ end
 -- KEYBINDINGS
 -- ============================================================
 
-rex.bind("ctrl+s>ctrl+s", "pane.send_key", { key = "ctrl+s" })
-rex.bind("ctrl+s>shift+'", "pane.split", { direction = "down" })
-rex.bind("ctrl+s>shift+5", "pane.split", { direction = "right" })
-rex.bind("ctrl+s>[", "pane.copy_mode.enter")
-rex.bind("ctrl+s>z", "pane.zoom")
-rex.bind("ctrl+s>x", "pane.close")
+local leader = "ctrl+s"
+
+rex.bind(leader .. ">" .. leader, "pane.send_key", { key = leader })
+rex.bind(leader .. ">shift+'", "pane.split", { direction = "down" })
+rex.bind(leader .. ">shift+5", "pane.split", { direction = "right" })
+rex.bind(leader .. ">[", "pane.copy_mode.enter")
+rex.bind(leader .. ">z", "pane.zoom")
+rex.bind(leader .. ">x", "pane.close")
 
 rex.action({
 	name = "new_window",
@@ -50,12 +50,12 @@ rex.action({
 	end,
 })
 
-rex.bind("ctrl+s>c", "new_window")
-rex.bind("ctrl+s>n", "client.tab.next")
-rex.bind("ctrl+s>p", "client.tab.previous")
+rex.bind(leader .. ">c", "new_window")
+rex.bind(leader .. ">n", "client.tab.next")
+rex.bind(leader .. ">p", "client.tab.previous")
 
 for i = 1, 5 do
-	rex.bind("ctrl+s>" .. i, "client.tab.goto", { index = i })
+	rex.bind(leader .. ">" .. i, "client.tab.goto", { index = i })
 end
 
 rex.bind("ctrl+h", "pane.focus.left")
@@ -177,12 +177,12 @@ rex.action({
 })
 
 -- ============================================================
--- HUB: PI + AERC
+-- HUB: AI + CHAT + MAIL
 -- ============================================================
 
 local HUB = {
-	pi = {
-		label = "pi",
+	ai = {
+		label = "ai",
 		cwd = HOME .. "/Documents",
 		command = {
 			"pi",
@@ -192,10 +192,10 @@ local HUB = {
 		},
 	},
 
-	matrix = {
-		label = "matrix",
+	chat = {
+		label = "chat",
 		cwd = HOME .. "/Documents/Email",
-		command = { "iamb" },
+		command = { "slk" },
 	},
 
 	mail = {
@@ -214,10 +214,10 @@ local function ensure_hub()
 
 	return create_session("hub", {
 		{
-			window_label = HUB.pi.label,
+			window_label = HUB.ai.label,
 			layout = shell({
-				cwd = HUB.pi.cwd,
-				command = HUB.pi.command,
+				cwd = HUB.ai.cwd,
+				command = HUB.ai.command,
 			}),
 		},
 		{
@@ -228,10 +228,10 @@ local function ensure_hub()
 			}),
 		},
 		{
-			window_label = HUB.matrix.label,
+			window_label = HUB.chat.label,
 			layout = shell({
-				cwd = HUB.matrix.cwd,
-				command = HUB.matrix.command,
+				cwd = HUB.chat.cwd,
+				command = HUB.chat.command,
 			}),
 		},
 	})
@@ -250,21 +250,48 @@ local function ensure_hub_command(session_id, window_id, spec)
 							block_id = block.block_id,
 						})
 
-						local fg = proc and proc.foreground
-						local name = fg and (fg.name or fg.argv0 or "") or ""
+						local dead = proc == nil or proc.last_exit ~= nil or proc.child == nil
+						if dead then
+							check(rex.call("session.close_window", {
+								session_id = session_id,
+								window_id = window_id,
+							}))
+
+							local result = check(rex.call("session.new_window", {
+								session_id = session_id,
+								window_label = spec.label,
+								layout = shell({
+									cwd = spec.cwd,
+									command = spec.command,
+								}),
+							}))
+
+							return result.window_id
+						end
+
+						local fg = proc.foreground
+						local child = proc.child
 						local expected = spec.command and spec.command[1] or ""
-						local running = expected ~= "" and string.find(name, expected, 1, true) ~= nil
+						local fg_name = fg and (fg.name or fg.argv0 or "") or ""
+						local child_name = child and (child.name or child.argv0 or "") or ""
+						local running = false
+
+						if expected ~= "" then
+							running = string.find(fg_name, expected, 1, true) ~= nil
+								or string.find(child_name, expected, 1, true) ~= nil
+								or (fg ~= nil and child ~= nil and fg.pid ~= child.pid)
+						end
 
 						if not running and spec.command then
 							local cmdline = table.concat(spec.command, " ")
 							rex.block.call(TERMINAL, "write", {
 								session_id = session_id,
 								block_id = block.block_id,
-								text = "cd " .. string.format("%q", spec.cwd) .. " && " .. cmdline .. "\n",
+								data = "cd " .. string.format("%q", spec.cwd) .. " && " .. cmdline .. "\n",
 							})
 						end
 
-						return
+						return window_id
 					end
 				end
 			end
@@ -293,16 +320,16 @@ end
 
 rex.action({
 	name = "ai",
-	title = "Open Pi",
+	title = "Open AI chat",
 	category = "Hub",
 	run = function(ctx)
-		open_hub(ctx, "pi")
+		open_hub(ctx, "ai")
 	end,
 })
 
 rex.action({
-	name = "email",
-	title = "Open Aerc",
+	name = "mail",
+	title = "Open Mail client",
 	category = "Hub",
 	run = function(ctx)
 		open_hub(ctx, "mail")
@@ -310,11 +337,11 @@ rex.action({
 })
 
 rex.action({
-	name = "matrix",
-	title = "Open iamb",
+	name = "chat",
+	title = "Open Chat client",
 	category = "Hub",
 	run = function(ctx)
-		open_hub(ctx, "matrix")
+		open_hub(ctx, "chat")
 	end,
 })
 
@@ -453,7 +480,6 @@ rex.action({
 			layout = rex.layout.block({
 				flavor = SHELL,
 				options = {
-					shell = DEFAULT_SHELL,
 					cwd = current_directory(ctx),
 				},
 			}),
@@ -490,7 +516,6 @@ rex.action({
 				flavor = SHELL,
 				label = "todo",
 				options = {
-					shell = DEFAULT_SHELL,
 					cwd = current_directory(ctx),
 					command = {
 						"vim",
@@ -586,11 +611,11 @@ rex.action({
 -- ACTION SHORTCUTS
 -- ============================================================
 
-rex.bind("ctrl+s>s", "goto_main")
-rex.bind("ctrl+s>e", "email")
-rex.bind("ctrl+s>q", "ai")
-rex.bind("ctrl+s>w", "matrix")
-rex.bind("ctrl+s>o", "todo")
+rex.bind(leader .. ">s", "goto_main")
+rex.bind(leader .. ">e", "mail")
+rex.bind(leader .. ">q", "ai")
+rex.bind(leader .. ">w", "chat")
+rex.bind(leader .. ">o", "todo")
 
 rex.bind("ctrl+shift+o", "open_visible_url")
 rex.bind("ctrl+space", "scratch")

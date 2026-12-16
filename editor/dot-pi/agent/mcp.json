@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "web-search": {
-      "url": "http://web:4443/mcp",
+      "url": "http://degoog:4443/mcp",
       "description": "Self hosted search engine server (degoog)"
     }
   }

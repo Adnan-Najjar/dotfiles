@@ -19,7 +19,7 @@ editor: bootstrap (apply "editor" "neovim bubblewrap")
 email: bootstrap render-email (apply "email" "aerc mbsync-git notmuch jq libnotify w3m tidy-viewer lolcat catimg rss2email gnupg") gmail-credentials
 
 # apply gnome: dconf, qalculate, keyd, shell extensions
-gnome: bootstrap (apply "gnome" "dconf qalculate-gtk keyd gnome-shell-extensions gnome-shell-extension-appindicator gnome-shell-extension-caffeine") keyd
+gnome: bootstrap (apply "gnome" "dconf qalculate-gtk keyd gnome-shell-extensions gnome-shell-extension-appindicator gnome-shell-extension-caffeine gnome-shell-extension-copyous-git gnome-shell-extension-gradia-capture-git gnome-shell-extension-todotxt") dconf keyd
 
 # apply shell: zsh, git, CLI tools
 shell: bootstrap render-git (apply "shell" "git openssh gnupg zsh zsh-autosuggestions zsh-syntax-highlighting eza bat fzf zoxide starship fastfetch trash-cli carapace-bin github-cli mise")
@@ -55,6 +55,9 @@ render-git:
 # install keyd config to /etc if changed
 keyd:
     {{ scripts }}/keyd {{ justfile_directory() }}
+
+dconf:
+    dconf load / < {{ justfile_directory() }}/gnome/dot-config/dconf/settings.ini
 
 # remove all config links
 unstow:
