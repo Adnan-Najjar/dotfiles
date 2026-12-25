@@ -8,8 +8,8 @@ shift 2
 if [ "$#" -gt 0 ]; then
     missing=$(pacman -T -- "$@" 2>/dev/null || true)
     if [ -n "$missing" ]; then
-        echo "==> [$pkg] missing deps: $(echo $missing)"
-        yay -Syu -q --noconfirm
+        echo "==> [$pkg] missing deps: $missing"
+        yay -Sy -q --noconfirm
         yay -S --needed -q --noconfirm -- "$@"
     fi
 fi
