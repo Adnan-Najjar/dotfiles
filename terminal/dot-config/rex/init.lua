@@ -1,5 +1,3 @@
--- Rex configuration
-
 local HOME = os.getenv("HOME") or ""
 local SHELL = "com.superlogical.terminal.shell"
 local TERMINAL = "com.superlogical.terminal"
@@ -19,53 +17,15 @@ local function shell(options)
 	})
 end
 
--- ============================================================
--- KEYBINDINGS
--- ============================================================
-
-local leader = "ctrl+s>"
-
-rex.bind(leader .. "ctrl+s", "pane.send_key", { key = "ctrl+s" })
-rex.bind(leader .. "shift+'", "pane.split", { direction = "down" })
-rex.bind(leader .. "shift+5", "pane.split", { direction = "right" })
-rex.bind(leader .. "[", "pane.copy_mode.enter")
-rex.bind(leader .. "z", "pane.zoom")
-rex.bind(leader .. "x", "pane.close")
-
-rex.action({
-	name = "new_window",
-	title = "New Window",
-	category = "Client",
-
-	run = function(ctx)
-		local id = ctx.session_id
-		if not id then
-			error("New window requires an active session", 0)
-		end
-
-		return check(rex.call("session.new_window", {
-			session_id = id,
-			layout = shell({ cwd = HOME }),
-		}))
-	end,
-})
-
-rex.bind(leader .. "c", "new_window")
-rex.bind(leader .. "n", "client.tab.next")
-rex.bind(leader .. "p", "client.tab.previous")
-
-for i = 1, 5 do
-	rex.bind(leader .. i, "client.tab.goto", { index = i })
+local function shell_exec(args, opts)
+	local res = check(rex.exec(args, opts))
+	if res.ok == false then
+		error(res.stderr or "command failed", 0)
+	end
+	return res
 end
 
-rex.bind("ctrl+h", "pane.focus.left")
-rex.bind("ctrl+j", "pane.focus.down")
-rex.bind("ctrl+k", "pane.focus.up")
-rex.bind("ctrl+l", "pane.focus.right")
-
--- ============================================================
 -- SESSION HELPERS
--- ============================================================
 
 local function get_session(label)
 	local result = check(rex.call("session.list"))
@@ -151,9 +111,7 @@ local function focus_window(session_id, label, options)
 	return window.window_id, created
 end
 
--- ============================================================
 -- MAIN SESSION
--- ============================================================
 
 rex.action({
 	name = "goto_main",
@@ -176,9 +134,7 @@ rex.action({
 	end,
 })
 
--- ============================================================
 -- HUB: AI + CHAT + MAIL
--- ============================================================
 
 local HUB = {
 	ai = {
@@ -284,11 +240,11 @@ local function ensure_hub_command(session_id, window_id, spec)
 
 						if not running and spec.command then
 							local cmdline = table.concat(spec.command, " ")
-							rex.block.call(TERMINAL, "write", {
+							check(rex.block.call(TERMINAL, "write", {
 								session_id = session_id,
 								block_id = block.block_id,
 								data = "cd " .. string.format("%q", spec.cwd) .. " && " .. cmdline .. "\n",
-							})
+							}))
 						end
 
 						return window_id
@@ -302,7 +258,7 @@ end
 local function open_hub(ctx, name)
 	local spec = HUB[name]
 	if not spec then
-		error("Unknown hub window: " .. name, 0)
+		error("Unknown hub window: " .. tostring(name), 0)
 	end
 
 	local id = ensure_hub()
@@ -345,9 +301,7 @@ rex.action({
 	end,
 })
 
--- ============================================================
 -- CURRENT DIRECTORY
--- ============================================================
 
 local function current_directory(ctx)
 	if ctx.block_id and ctx.session_id then
@@ -375,57 +329,7 @@ local function current_directory(ctx)
 	return os.getenv("PWD") or HOME
 end
 
--- ============================================================
--- COMMAND SPLITS
--- ============================================================
-
-local SPLIT = {
-	right = { direction = "horizontal", side = "after" },
-	left = { direction = "horizontal", side = "before" },
-	bot = { direction = "vertical", side = "after" },
-	top = { direction = "vertical", side = "before" },
-}
-
-rex.action({
-	name = "split_command",
-	title = "Split and Run Command",
-	category = "Panes",
-
-	run = function(ctx, args)
-		local id = ctx.session_id
-		if not id then
-			error("Split command requires an active session", 0)
-		end
-
-		args = args or {}
-		local command = args.command
-		if type(command) ~= "table" or #command == 0 then
-			error("split_command requires args.command", 0)
-		end
-
-		local split = SPLIT[args.split or "right"] or SPLIT.right
-
-		return check(rex.call("session.new_split", {
-			session_id = id,
-			direction = args.direction or split.direction,
-			side = args.side or split.side,
-			focus = args.focus ~= false,
-			layout = {
-				block = {
-					flavor = SHELL,
-					options = {
-						cwd = args.cwd or current_directory(ctx),
-						command = command,
-					},
-				},
-			},
-		}))
-	end,
-})
-
--- ============================================================
--- FLOATING SCRATCH TERMINAL
--- ============================================================
+-- FLOATING LAYERS
 
 local scratch_layers = {}
 
@@ -487,6 +391,27 @@ local function find_scratch(session_id)
 	end
 end
 
+local function open_floating_layer(ctx, opts)
+	local id = ctx.session_id
+	if not id then
+		error((opts.name or "Floating layer") .. " requires an active session", 0)
+	end
+
+	return check(rex.session.new_layer({
+		session_id = id,
+		bounds = opts.bounds,
+		focus = true,
+		layout = rex.layout.block({
+			flavor = SHELL,
+			label = opts.label,
+			options = {
+				cwd = current_directory(ctx),
+				command = opts.command,
+			},
+		}),
+	}))
+end
+
 rex.action({
 	name = "scratch",
 	title = "Toggle Scratch Terminal",
@@ -521,17 +446,10 @@ rex.action({
 			}))
 		end
 
-		local created = check(rex.session.new_layer({
-			session_id = id,
+		local created = open_floating_layer(ctx, {
+			name = "Scratch",
 			bounds = { 0.1, 0.1, 0.8, 0.8 },
-			focus = true,
-			layout = rex.layout.block({
-				flavor = SHELL,
-				options = {
-					cwd = current_directory(ctx),
-				},
-			}),
-		}))
+		})
 
 		if window_id and created.layer_id then
 			scratch_layers[scratch_key(id, window_id)] = created.layer_id
@@ -541,47 +459,29 @@ rex.action({
 	end,
 })
 
--- ============================================================
--- FLOATING TODO
--- ============================================================
-
 rex.action({
 	name = "todo",
 	title = "Open Todo List",
 	category = "Utilities",
 
 	run = function(ctx)
-		local id = ctx.session_id
-		if not id then
-			error("Todo requires an active session", 0)
-		end
-
-		return check(rex.session.new_layer({
-			session_id = id,
+		return open_floating_layer(ctx, {
+			name = "Todo",
+			label = "todo",
 			bounds = { 0.25, 0.375, 0.5, 0.25 },
-			focus = true,
-			layout = rex.layout.block({
-				flavor = SHELL,
-				label = "todo",
-				options = {
-					cwd = current_directory(ctx),
-					command = {
-						"vim",
-						HOME .. "/Documents/todo.txt",
-						"-c",
-						"set laststatus=0",
-						"+normal!Go",
-						"+startinsert",
-					},
-				},
-			}),
-		}))
+			command = {
+				"vim",
+				HOME .. "/Documents/todo.txt",
+				"-c",
+				"set laststatus=0",
+				"+normal!Go",
+				"+startinsert",
+			},
+		})
 	end,
 })
 
--- ============================================================
 -- OPEN URL
--- ============================================================
 
 rex.action({
 	name = "open_visible_url",
@@ -589,6 +489,10 @@ rex.action({
 	description = "Select a URL from visible terminal output",
 
 	run = function(ctx)
+		if not ctx.session_id or not ctx.block_id then
+			error("Open URL requires an active terminal block", 0)
+		end
+
 		local screen, err = rex.block.call(TERMINAL, "format", {
 			session_id = ctx.session_id,
 			block_id = ctx.block_id,
@@ -606,15 +510,17 @@ rex.action({
 		end
 
 		-- Url extraction
-		local urls_result = check(rex.exec({ "sh", "-c", "xurls | sort -u" }, { stdin = content }))
+		local urls_result = rex.exec({ "sh", "-c", "xurls | sort -u" }, { stdin = content })
 
 		local items = {}
 		local seen = {}
 
-		for line in (urls_result.stdout or ""):gmatch("[^\r\n]+") do
-			if not seen[line] then
-				seen[line] = true
-				table.insert(items, { id = line, title = line, icon = "globe" })
+		if urls_result and urls_result.ok ~= false then
+			for line in (urls_result.stdout or ""):gmatch("[^\r\n]+") do
+				if not seen[line] then
+					seen[line] = true
+					table.insert(items, { id = line, title = line, icon = "globe" })
+				end
 			end
 		end
 
@@ -647,17 +553,33 @@ rex.action({
 		end
 
 		if selected then
-			local res = rex.exec({ "xdg-open", selected })
-			if not res.ok then
-				error(res.stderr)
-			end
+			shell_exec({ "xdg-open", selected })
 		end
 	end,
 })
 
--- ============================================================
--- ACTION SHORTCUTS
--- ============================================================
+-- KEYBINDINGS
+
+local leader = "ctrl+s>"
+
+rex.bind(leader .. "ctrl+s", "pane.send_key", { key = "ctrl+s" })
+rex.bind(leader .. "shift+'", "pane.split", { direction = "down" })
+rex.bind(leader .. "shift+5", "pane.split", { direction = "right" })
+rex.bind(leader .. "[", "pane.copy_mode.enter")
+rex.bind(leader .. "z", "pane.zoom")
+rex.bind(leader .. "x", "pane.close")
+rex.bind(leader .. "c", "client.tab.new")
+rex.bind(leader .. "n", "client.tab.next")
+rex.bind(leader .. "p", "client.tab.previous")
+
+for i = 1, 5 do
+	rex.bind(leader .. i, "client.tab.goto", { index = i })
+end
+
+rex.bind("ctrl+h", "pane.focus.left")
+rex.bind("ctrl+j", "pane.focus.down")
+rex.bind("ctrl+k", "pane.focus.up")
+rex.bind("ctrl+l", "pane.focus.right")
 
 rex.bind(leader .. "s", "goto_main")
 rex.bind(leader .. "e", "mail")
@@ -667,4 +589,3 @@ rex.bind(leader .. "o", "todo")
 
 rex.bind("ctrl+shift+o", "open_visible_url")
 rex.bind("ctrl+space", "scratch")
-rex.bind(leader .. "l", "split_command", { command = { "cooldeck" } })
