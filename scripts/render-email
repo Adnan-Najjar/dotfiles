@@ -16,7 +16,8 @@ export EMAIL_ADDRESS
 
 templates="$dotfiles_dir/email/templates"
 dest="$dotfiles_dir/email/dot-config"
-vars='$EMAIL_NAME $EMAIL_DOMAIN $EMAIL_USER $EMAIL_ADDRESS $EMAIL_PASS_CMD $HOME'
+# shellcheck disable=SC2016
+vars='$EMAIL_NAME $EMAIL_DOMAIN $EMAIL_USER $EMAIL_ADDRESS $EMAIL_PASS_CMD $HOME' 
 umask 077
 mkdir -p "$dest/aerc" "$dest/notmuch/default"
 envsubst "$vars" < "$templates/aerc-accounts.conf" > "$dest/aerc/accounts.conf"
