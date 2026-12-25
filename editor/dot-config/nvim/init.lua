@@ -47,7 +47,6 @@ vim.pack.add({
 	"https://github.com/hrsh7th/cmp-buffer",
 	"https://github.com/hrsh7th/cmp-path",
 	"https://github.com/hrsh7th/cmp-cmdline",
-	"https://github.com/milanglacier/minuet-ai.nvim",
 
 	-- Snippets
 	"https://github.com/L3MON4D3/LuaSnip",
@@ -92,28 +91,6 @@ vim.pack.add({
 	-- Formatting
 	"https://github.com/stevearc/conform.nvim",
 })
--- }}}
-
--- Helper functions {{{
-local home = vim.uv.os_homedir()
-local cached_key
-
-local function get_api_key()
-	if cached_key then
-		return cached_key
-	end
-	local key = vim.fn.system({ "gpg", "--quiet", "--batch", "--decrypt", home .. "/.secrets/laroute-credentials" })
-	if vim.v.shell_error ~= 0 then
-		error("Could not read the API key")
-	end
-
-	cached_key = vim.trim(key)
-	if cached_key == "" then
-		error("The API key is empty")
-	end
-
-	return cached_key
-end
 -- }}}
 
 -- Theme {{{
@@ -581,37 +558,6 @@ cmp.setup({
 	}, {
 		{ name = "buffer" },
 	}),
-})
-
-require("minuet").setup({
-	n_completions = 1,
-	request_timeout = 30,
-	provider = "openai_compatible",
-	provider_options = {
-		openai_compatible = {
-			name = "LaRoute",
-			api_key = get_api_key,
-			end_point = "https://laroute.kalvad.cloud/api/v1/chat/completions",
-			model = "deepseek/deepseek-v4.1-flash-1214",
-			stream = false,
-			optional = {
-				max_tokens = 256,
-				reasoning = { effort = "none" },
-			},
-		},
-	},
-	virtualtext = {
-		enable = true,
-		show_on_completion_menu = true,
-		auto_trigger_ft = { "*" },
-		keymap = {
-			accept = "<C-a>",
-			accept_line = "<C-e>",
-			prev = "<A-[>",
-			next = "<A-]>",
-			dismiss = "<A-e>",
-		},
-	},
 })
 
 -- Disable when errors
