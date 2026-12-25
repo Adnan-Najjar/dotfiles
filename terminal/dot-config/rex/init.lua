@@ -23,14 +23,14 @@ end
 -- KEYBINDINGS
 -- ============================================================
 
-local leader = "ctrl+s"
+local leader = "ctrl+s>"
 
-rex.bind(leader .. ">" .. leader, "pane.send_key", { key = leader })
-rex.bind(leader .. ">shift+'", "pane.split", { direction = "down" })
-rex.bind(leader .. ">shift+5", "pane.split", { direction = "right" })
-rex.bind(leader .. ">[", "pane.copy_mode.enter")
-rex.bind(leader .. ">z", "pane.zoom")
-rex.bind(leader .. ">x", "pane.close")
+rex.bind(leader .. "ctrl+s", "pane.send_key", { key = "ctrl+s" })
+rex.bind(leader .. "shift+'", "pane.split", { direction = "down" })
+rex.bind(leader .. "shift+5", "pane.split", { direction = "right" })
+rex.bind(leader .. "[", "pane.copy_mode.enter")
+rex.bind(leader .. "z", "pane.zoom")
+rex.bind(leader .. "x", "pane.close")
 
 rex.action({
 	name = "new_window",
@@ -50,12 +50,12 @@ rex.action({
 	end,
 })
 
-rex.bind(leader .. ">c", "new_window")
-rex.bind(leader .. ">n", "client.tab.next")
-rex.bind(leader .. ">p", "client.tab.previous")
+rex.bind(leader .. "c", "new_window")
+rex.bind(leader .. "n", "client.tab.next")
+rex.bind(leader .. "p", "client.tab.previous")
 
 for i = 1, 5 do
-	rex.bind(leader .. ">" .. i, "client.tab.goto", { index = i })
+	rex.bind(leader .. i, "client.tab.goto", { index = i })
 end
 
 rex.bind("ctrl+h", "pane.focus.left")
@@ -376,6 +376,54 @@ local function current_directory(ctx)
 end
 
 -- ============================================================
+-- COMMAND SPLITS
+-- ============================================================
+
+local SPLIT = {
+	right = { direction = "horizontal", side = "after" },
+	left = { direction = "horizontal", side = "before" },
+	bot = { direction = "vertical", side = "after" },
+	top = { direction = "vertical", side = "before" },
+}
+
+rex.action({
+	name = "split_command",
+	title = "Split and Run Command",
+	category = "Panes",
+
+	run = function(ctx, args)
+		local id = ctx.session_id
+		if not id then
+			error("Split command requires an active session", 0)
+		end
+
+		args = args or {}
+		local command = args.command
+		if type(command) ~= "table" or #command == 0 then
+			error("split_command requires args.command", 0)
+		end
+
+		local split = SPLIT[args.split or "right"] or SPLIT.right
+
+		return check(rex.call("session.new_split", {
+			session_id = id,
+			direction = args.direction or split.direction,
+			side = args.side or split.side,
+			focus = args.focus ~= false,
+			layout = {
+				block = {
+					flavor = SHELL,
+					options = {
+						cwd = args.cwd or current_directory(ctx),
+						command = command,
+					},
+				},
+			},
+		}))
+	end,
+})
+
+-- ============================================================
 -- FLOATING SCRATCH TERMINAL
 -- ============================================================
 
@@ -611,11 +659,12 @@ rex.action({
 -- ACTION SHORTCUTS
 -- ============================================================
 
-rex.bind(leader .. ">s", "goto_main")
-rex.bind(leader .. ">e", "mail")
-rex.bind(leader .. ">q", "ai")
-rex.bind(leader .. ">w", "chat")
-rex.bind(leader .. ">o", "todo")
+rex.bind(leader .. "s", "goto_main")
+rex.bind(leader .. "e", "mail")
+rex.bind(leader .. "q", "ai")
+rex.bind(leader .. "w", "chat")
+rex.bind(leader .. "o", "todo")
 
 rex.bind("ctrl+shift+o", "open_visible_url")
 rex.bind("ctrl+space", "scratch")
+rex.bind(leader .. "l", "split_command", { command = { "cooldeck" } })
