@@ -36,6 +36,7 @@ exec bwrap \
     --ro-bind /etc /etc \
     --ro-bind /opt/pi-coding-agent /opt/pi-coding-agent \
     --ro-bind /var/lib/incus/unix.socket /var/lib/incus/unix.socket \
+    --bind /run/user/1000/rex/server.sock /home/pi/.local/state/rex/run/server.sock \
     --proc /proc \
     --dev /dev \
     --tmpfs /tmp \
@@ -48,4 +49,4 @@ exec bwrap \
     --die-with-parent \
     --chdir "$workspace" \
     --setenv PI_SKIP_VERSION_CHECK 1 \
-    /usr/bin/pi -c "$@"
+    /usr/bin/pi "$@"
